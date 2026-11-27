@@ -1,16 +1,20 @@
 CC     = gcc
-TARGET = display
+OUTDIR = build
+TARGET = $(OUTDIR)/display
 SRC    = src/main.c
 
 all: $(TARGET)
 
-$(TARGET): $(SRC)
+$(TARGET): $(SRC) | $(OUTDIR)
 	$(CC) $(SRC) -o $(TARGET)
+
+$(OUTDIR):
+	mkdir -p $(OUTDIR)
 
 run: $(TARGET)
 	./$(TARGET)
 
 clean:
-	rm -f $(TARGET)
+	rm -rf $(OUTDIR)
 
 .PHONY: all run clean

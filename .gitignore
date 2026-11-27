@@ -1,8 +1,3 @@
-data/input/*
-!data/input/.gitkeep
+data/*
 
-data/intern/*
-!data/intern/.gitkeep
-
-data/output/*
-!data/output/.gitkeep
+build/
