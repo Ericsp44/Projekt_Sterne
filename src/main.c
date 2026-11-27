@@ -2,6 +2,5 @@
 
 int main()
 {
-    printf("Hello Trenki");
-    return 0;
+   printf("Hello World\n");
 }
