@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include "filter.h"
+#include "../include/filter.h"
 
 // GrayScale
 void grayscale(const Pixel *rgb_shm, uint8_t *gray_shm, int width, int start_row, int num_rows) {
