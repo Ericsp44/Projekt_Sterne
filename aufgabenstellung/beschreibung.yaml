@@ -23,3 +23,8 @@ wieder in bitmap speichern
 WIKIPEDIA SOBEL-FILTER
 
 https://de.wikipedia.org/wiki/Separierbarkeit
+
+Ab wann neuen Prozess
+ - Zuerst ein Prozess (dann Multicore)
+ - vlt. Prozesse an Kerne anpassen (nicht mehr als 3/4 der kerne)
+ - Arbeiten in Message Queue (zb. halbe reihe grayscale, nimm prios)
