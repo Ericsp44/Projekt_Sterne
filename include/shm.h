@@ -1,11 +1,11 @@
 #ifndef SHM_H
 #define SHM_H
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/mman.h>
-#include <fcntl.h>
+#include <stdio.h>      
+#include <stdlib.h>     
+#include <fcntl.h>       
 #include <unistd.h>
+#include <sys/mman.h>
 
 long get_file_size(const char* filename);
 

@@ -1,19 +1,19 @@
-#include<stdio.h>
-#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/mman.h>
+#include <fcntl.h>
+
 #include "shm.h"
+#include "proc.h"
 
 const char *filename = "data/heic1509a.bmp";
 const char *shm_grayscale = "build/shm_grayscale";
 
 int main()
 {
-   mshm test;
-   test.filename = shm_grayscale;
-   test.size = get_file_size(filename);
-   
-   create_shm(&test);
-   open_shm(&test);
-   strcpy(test.data, "Hallo Shared Memory");
-   close_shm(&test);
+
+   create_processes();
+
+   return 0;
    
 }
