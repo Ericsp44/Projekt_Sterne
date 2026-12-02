@@ -25,7 +25,6 @@ void create_shm(mshm* shm_struct)
     if (shm_struct->fd == -1) {
         perror("SHM creation");
         printf("Error creating %s\n", shm_struct->filename);
-        exit(1);
     }
     
     if (ftruncate(shm_struct->fd, shm_struct->size) == -1) {
