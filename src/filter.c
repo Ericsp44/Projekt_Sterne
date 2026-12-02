@@ -56,4 +56,16 @@ void blur_ver(const uint8_t *tmp_shm, uint8_t *blur_shm, int width, int height, 
 
 
 // SUB/DODGE
+
+void sub(const uint8_t *gray_shm, const uint8_t *blur_shm, uint8_t *sub_shm, int width, int start_row, int num_rows) {
+    for (int y = start_row; y < start_row + num_rows; y++) {
+        for (int x = 0; x < width; x++) {
+            int idx = y * width + x;
+
+            int diff = (int)gray_shm[idx] - (int)blur_shm[idx];
+
+            sub_shm[idx] = (diff > 0) ? (uint8_t)diff : 0; // Negative Werte auf 0 setzen
+        }
+    }
+}
     
