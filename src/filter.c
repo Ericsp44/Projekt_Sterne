@@ -2,16 +2,19 @@
 #include "../include/filter.h"
 
 // GrayScale
-void grayscale(const Pixel *rgb_shm, uint8_t *gray_shm, int width, int start_row, int num_rows) {
-    for(int y = start_row; y < start_row + num_rows; y++){
-        for(int x = 0; x < width; x++){
-            int idx = y * width + x;        //Liegt ja als Langes Array also 1D im Speicher
-            Pixel p = rgb_shm[idx];
+void grayscale(const mshm *rgb_shm. mshm *gray_shm){
+    const Pixel * restrict rgb = (const Pixel *)rgb_shm->data;
+    uint8_t * restrict gray = (uint8_t *)gray_shm->data:
 
-            gray_shm[idx] = (uint8_t)(p.r *0.299 + p.g *0.587 + p.b *0.114); // Werte von https://brandonrohrer.com/convert_rgb_to_grayscale.html
-        }
+    int pixel_ges = gray_shm->size;
+
+
+    for(int x = 0; x < pixel_ges; x++){
+        gray[x] = (uint8_t)((rgb.r[x] * 77 + rgb.g[x] * 150 + rgb.b[x] * 29) >> 8); // Bitshiften um keine Floats zu benutzen.
     }
 }
+// Werte von https://brandonrohrer.com/convert_rgb_to_grayscale.html
+
 // BLUR
 
 void blur_hor(const uint8_t *gray_shm, uint8_t *tmp_shm, int width, int start_row, int num_rows, int radius){
@@ -57,15 +60,17 @@ void blur_ver(const uint8_t *tmp_shm, uint8_t *blur_shm, int width, int height, 
 
 // SUB/DODGE
 
-void sub(const uint8_t *gray_shm, const uint8_t *blur_shm, uint8_t *sub_shm, int width, int start_row, int num_rows) {
-    for (int y = start_row; y < start_row + num_rows; y++) {
-        for (int x = 0; x < width; x++) {
-            int idx = y * width + x;
+void sub(const * mshm gray_shm, const * mshm blur_shm, mshm *sub_shm){
+    const uint8_t * restrict gray = (const uint8_t *)gray_shm->data;
+    const uint8_t * restrict blur = (const uint8_t *)blur_shm->data;
+    uint8_t * restrict sub     = (uint8_t *)sub_shm->data;
 
-            int diff = (int)gray_shm[idx] - (int)blur_shm[idx];
 
-            sub_shm[idx] = (diff > 0) ? (uint8_t)diff : 0; // Negative Werte auf 0 setzen
-        }
-    }
-}
+    int pixel_ges = sub_shm->size;
+
+    for(int x = 0; x < pixel_ges; x++){
+        int diff = (int)gray[x]- (int)blur[x];
+        sub[x] = (uint8_t)(diff & ~(diff >> 31)); // Zum schneller machen statt If-Abfrage
+    }                                               // wenn blur größer wird diff negativ also 0
+}                                                       // Oberstes Bit also 32 ist 1 bei 0
     
