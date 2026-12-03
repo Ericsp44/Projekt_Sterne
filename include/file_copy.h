@@ -1,6 +1,8 @@
 #pragma once
 
 #include "shm.h"
+#include <stdint.h>
+
 
 typedef struct __attribute__((packed)){
     u_int16_t bfType;
@@ -24,6 +26,10 @@ typedef struct __attribute__((packed)){
     u_int32_t biClrImportant;
 } bmp_infoheader;
 
-void file_to_shm(const char* file, mshm* shared_memory);
-void file_to_struct(const char* filename, bmp_header* header, bmp_infoheader* info_header);
+typedef struct __attribute__((packed)){
+    uint32_t colorSize;
+} additional_info;
+
+void file_to_shm(const char* file, mshm* shared_memory, u_int32_t pixelOffset);
+void file_to_struct(const char* filename, bmp_header* header, bmp_infoheader* info_header, additional_info* add_info);
 void printStructInfo(const bmp_header *header, const bmp_infoheader *info_header);

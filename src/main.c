@@ -20,10 +20,16 @@ int main()
 
    bmp_header head;
    bmp_infoheader info_head;
+   additional_info add_info;
 
-   file_to_struct(filename, &head, &info_head);
+   mshm grayscale;
+   grayscale.filename = shm_grayscale;
+   create_shm(&grayscale);
+
+   file_to_struct(filename, &head, &info_head, &add_info);
 
    printStructInfo(&head, &info_head);
+   printf("%d\n", add_info.colorSize);
 
 
    //open_shm(&grayscale);

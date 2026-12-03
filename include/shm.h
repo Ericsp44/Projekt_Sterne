@@ -7,7 +7,6 @@
 #include <unistd.h>
 #include <sys/mman.h>
 
-long get_file_size(const char* filename);
 
 typedef struct {
     const char* filename;

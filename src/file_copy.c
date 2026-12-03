@@ -1,6 +1,6 @@
 #include "file_copy.h"
 
-void file_to_shm(const char* file, mshm* shared_memory)
+void file_to_shm(const char* file, mshm* shared_memory, u_int32_t pixelOffset)
 {
     FILE* fptr;
     fptr = fopen(file, "rb");
@@ -8,29 +8,16 @@ void file_to_shm(const char* file, mshm* shared_memory)
         perror("File could not open for file size");
     }
 
-    u_int32_t pixel_offset;
-    fseek(fptr, 10, SEEK_SET);
-    fread(&pixel_offset, sizeof(pixel_offset), 1, fptr);
-    printf("Pixel Offset: %d\n", pixel_offset);
+    fseek(fptr, pixelOffset, SEEK_SET);
+    open_shm(shared_memory);
+
+    fseek(fptr, pixelOffset, SEEK_SET);
+    char buff[32*1000];
+
 
     
-    u_int16_t biBitCount;
-    
-    fseek(fptr, 28, SEEK_SET);
-    fread(&biBitCount, sizeof(biBitCount), 1, fptr);
-    printf("biBitCount: %d\n", biBitCount);
-    
-    u_int8_t rgb[3];
-    for(int i = 0; i < 3; i++)
-    {
-        fseek(fptr, pixel_offset, SEEK_SET);
-        fread(&rgb[i], sizeof(u_int8_t), 1, fptr);
-        
-    }
 
-    printf("R: %d, G: %d, B: %d\n", rgb[0], rgb[1], rgb[2]);
-
-
+    close_shm(shared_memory);
     fclose(fptr);
 
 }
@@ -43,7 +30,7 @@ int read_from_file(FILE* fptr, int offset, int bytes)
     return out;
 }
 
-void file_to_struct(const char* filename, bmp_header* header, bmp_infoheader* info_header)
+void file_to_struct(const char* filename, bmp_header* header, bmp_infoheader* info_header, additional_info* add_info)
 {
     int offset = 0;
     FILE* fptr;
@@ -58,6 +45,8 @@ void file_to_struct(const char* filename, bmp_header* header, bmp_infoheader* in
 
     fseek(fptr, offset, SEEK_SET);
     fread(info_header, sizeof(*info_header), 1, fptr);
+
+    add_info->colorSize = header->bfSize - header->bfOffBits;
 
     fclose(fptr);
 }

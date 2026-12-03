@@ -1,22 +1,5 @@
 #include "shm.h"
 
-long get_file_size(const char* filename)
-{
-    long fs;
-
-    FILE* fptr;
-    fptr = fopen(filename, "r");
-    if (fptr == NULL) {
-        perror("File could not open for file size");
-        return 1;
-    }
-    else{
-        fseek(fptr, 0L, SEEK_END);
-        fs = ftell(fptr);
-        fclose(fptr);
-        return fs;
-    }
-}
 
 void create_shm(mshm* shm_struct)
 {
