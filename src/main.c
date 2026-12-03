@@ -17,24 +17,17 @@ const char* mq_name = "/mq";
 
 int main()
 {
+   FILE* fptr = fopen(filename, "rb");
+   t_bmp_header header;
+   t_bmp_infoheader info_head;
+   t_image image;
+   image.header = &header;
+   image.info_header = &info_head;
+   image.fptr = fptr;
 
-   bmp_header head;
-   bmp_infoheader info_head;
-   additional_info add_info;
-
-   mshm grayscale;
-   grayscale.filename = shm_grayscale;
-   create_shm(&grayscale);
-
-   file_to_struct(filename, &head, &info_head, &add_info);
-
-   printStructInfo(&head, &info_head);
-   printf("%d\n", add_info.colorSize);
-
-
-   //open_shm(&grayscale);
-
-   mq_unlink(mq_name);
+   writeImageHeader(&image);
+   printHeaderInfo(&image);
+   
    return 0;
    
 }

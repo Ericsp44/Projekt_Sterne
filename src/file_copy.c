@@ -1,76 +1,45 @@
 #include "file_copy.h"
 
-void file_to_shm(const char* file, mshm* shared_memory, u_int32_t pixelOffset)
+void writeFileToSHM(mshm* shared_memory, t_image* image)
 {
-    FILE* fptr;
-    fptr = fopen(file, "rb");
-    if (fptr == NULL) {
-        perror("File could not open for file size");
-    }
-
-    fseek(fptr, pixelOffset, SEEK_SET);
-    open_shm(shared_memory);
-
-    fseek(fptr, pixelOffset, SEEK_SET);
-    char buff[32*1000];
-
-
     
 
-    close_shm(shared_memory);
-    fclose(fptr);
-
 }
 
-int read_from_file(FILE* fptr, int offset, int bytes)
-{
-    int out;
-    fseek(fptr, offset, SEEK_SET);
-    fread(&out, bytes, 1, fptr);
-    return out;
-}
-
-void file_to_struct(const char* filename, bmp_header* header, bmp_infoheader* info_header, additional_info* add_info)
+void writeImageHeader(t_image* image)
 {
     int offset = 0;
-    FILE* fptr;
-    fptr = fopen(filename, "rb");
-    if (fptr == NULL) {
-        perror("file_struct error");
-    }
 
-    fseek(fptr, offset, SEEK_SET);
-    fread(header, sizeof(*header), 1, fptr);
-    offset += sizeof(*header);
+    fseek(image->fptr, offset, SEEK_SET);
+    fread(image->header, sizeof(*image->header), 1, image->fptr);
+    offset += sizeof(*image->header);
 
-    fseek(fptr, offset, SEEK_SET);
-    fread(info_header, sizeof(*info_header), 1, fptr);
+    fseek(image->fptr, offset, SEEK_SET);
+    fread(image->info_header, sizeof(*image->info_header), 1, image->fptr);
 
-    add_info->colorSize = header->bfSize - header->bfOffBits;
-
-    fclose(fptr);
+    fclose(image->fptr);
 }
 
-void printStructInfo(const bmp_header *header, const bmp_infoheader *info_header)
+void printHeaderInfo(t_image* image)
 {
     printf("BITMAPFILEHEADER\n");
-    printf("Offset: 0x00 Byte: 2 bfType : 0x%x\n", header->bfType);
-    printf("Offset: 0x02 Byte: 4 bfSize : 0x%x\n", header->bfSize);
-    printf("Offset: 0x06 Byte: 2 bfReserved1 : 0x%x\n", header->bfReserved1);
-    printf("Offset: 0x08 Byte: 2 bfReserved2 : 0x%x\n", header->bfReserved2);
-    printf("Offset: 0x0A Byte: 4 bfOffBits : 0x%x\n", header->bfOffBits);
+    printf("Offset: 0x00 Byte: 2 bfType : 0x%x\n", image->header->bfType);
+    printf("Offset: 0x02 Byte: 4 bfSize : 0x%x\n", image->header->bfSize);
+    printf("Offset: 0x06 Byte: 2 bfReserved1 : 0x%x\n", image->header->bfReserved1);
+    printf("Offset: 0x08 Byte: 2 bfReserved2 : 0x%x\n", image->header->bfReserved2);
+    printf("Offset: 0x0A Byte: 4 bfOffBits : 0x%x\n", image->header->bfOffBits);
 
     printf("BITMAPINFOHEADER\n");
-    printf("Offset: 0x0E Byte: 4 biSize : 0x%x\n", info_header->biSize);
-    printf("Offset: 0x12 Byte: 4 biWidth : 0x%x (%d)\n", info_header->biWidth, info_header->biWidth);
-    printf("Offset: 0x16 Byte: 4 biHeight : 0x%x (%d)\n", info_header->biHeight, info_header->biHeight);
-    printf("Offset: 0x1A Byte: 2 biPlanes : 0x%x\n", info_header->biPlanes);
-    printf("Offset: 0x1C Byte: 2 biBitCount : 0x%x\n", info_header->biBitCount);
-    printf("Offset: 0x1E Byte: 4 biCompression : 0x%x\n", info_header->biCompression);
-    printf("Offset: 0x22 Byte: 4 biSizeImage : 0x%x\n", info_header->biSizeImage);
-    printf("Offset: 0x26 Byte: 4 biXPelsPerMeter : 0x%x\n", info_header->biXPelsPerMeter);
-    printf("Offset: 0x2A Byte: 4 biYPelsPerMeter : 0x%x\n", info_header->biYPelsPerMeter);
-    printf("Offset: 0x2E Byte: 4 biClrUsed : 0x%x\n", info_header->biClrUsed);
-    printf("Offset: 0x32 Byte: 4 biClrImportant : 0x%x\n", info_header->biClrImportant);
+    printf("Offset: 0x0E Byte: 4 biSize : 0x%x\n", image->info_header->biSize);
+    printf("Offset: 0x12 Byte: 4 biWidth : 0x%x (%d)\n", image->info_header->biWidth, image->info_header->biWidth);
+    printf("Offset: 0x16 Byte: 4 biHeight : 0x%x (%d)\n", image->info_header->biHeight, image->info_header->biHeight);
+    printf("Offset: 0x1A Byte: 2 biPlanes : 0x%x\n", image->info_header->biPlanes);
+    printf("Offset: 0x1C Byte: 2 biBitCount : 0x%x\n", image->info_header->biBitCount);
+    printf("Offset: 0x1E Byte: 4 biCompression : 0x%x\n", image->info_header->biCompression);
+    printf("Offset: 0x22 Byte: 4 biSizeImage : 0x%x\n", image->info_header->biSizeImage);
+    printf("Offset: 0x26 Byte: 4 biXPelsPerMeter : 0x%x\n", image->info_header->biXPelsPerMeter);
+    printf("Offset: 0x2A Byte: 4 biYPelsPerMeter : 0x%x\n", image->info_header->biYPelsPerMeter);
+    printf("Offset: 0x2E Byte: 4 biClrUsed : 0x%x\n", image->info_header->biClrUsed);
+    printf("Offset: 0x32 Byte: 4 biClrImportant : 0x%x\n", image->info_header->biClrImportant);
 }
 

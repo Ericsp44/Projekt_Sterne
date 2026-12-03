@@ -10,7 +10,7 @@ typedef struct __attribute__((packed)){
     u_int16_t bfReserved1;
     u_int16_t bfReserved2;
     u_int32_t bfOffBits;
-} bmp_header;
+} t_bmp_header;
 
 typedef struct __attribute__((packed)){
     u_int32_t biSize;
@@ -24,12 +24,15 @@ typedef struct __attribute__((packed)){
     u_int32_t biYPelsPerMeter;
     u_int32_t biClrUsed;
     u_int32_t biClrImportant;
-} bmp_infoheader;
+} t_bmp_infoheader;
 
-typedef struct __attribute__((packed)){
-    uint32_t colorSize;
-} additional_info;
+typedef struct {
+    FILE* fptr;
+    t_bmp_header* header;
+    t_bmp_infoheader* info_header;
+    void* data;
+} t_image;
 
-void file_to_shm(const char* file, mshm* shared_memory, u_int32_t pixelOffset);
-void file_to_struct(const char* filename, bmp_header* header, bmp_infoheader* info_header, additional_info* add_info);
-void printStructInfo(const bmp_header *header, const bmp_infoheader *info_header);
+void writeFileToSHM(mshm* shared_memory, t_image* image);
+void writeImageHeader(t_image* image);
+void printHeaderInfo(t_image* image);
