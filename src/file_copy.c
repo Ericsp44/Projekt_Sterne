@@ -2,13 +2,14 @@
 
 void writeFileToSHM(mshm* shared_memory, t_image* image)
 {
-    
-
+    size_t colorSize = image->header->bfSize - image->header->bfOffBits;
+    fseek(image->fptr, image->header->bfOffBits, SEEK_SET);
+    size_t n = fread(shared_memory->data, 1, colorSize, image->fptr);
 }
 
 void writeImageHeader(t_image* image)
 {
-    int offset = 0;
+    long offset = 0;
 
     fseek(image->fptr, offset, SEEK_SET);
     fread(image->header, sizeof(*image->header), 1, image->fptr);
@@ -17,7 +18,7 @@ void writeImageHeader(t_image* image)
     fseek(image->fptr, offset, SEEK_SET);
     fread(image->info_header, sizeof(*image->info_header), 1, image->fptr);
 
-    fclose(image->fptr);
+
 }
 
 void printHeaderInfo(t_image* image)

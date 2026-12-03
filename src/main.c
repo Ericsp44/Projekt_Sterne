@@ -18,6 +18,11 @@ const char* mq_name = "/mq";
 int main()
 {
    FILE* fptr = fopen(filename, "rb");
+   if (fptr == NULL) {
+        perror("Error opening file");
+        return 1;
+    }
+   
    t_bmp_header header;
    t_bmp_infoheader info_head;
    t_image image;
@@ -25,9 +30,18 @@ int main()
    image.info_header = &info_head;
    image.fptr = fptr;
 
-   writeImageHeader(&image);
-   printHeaderInfo(&image);
+   mshm grayscale;
+   grayscale.filename = shm_grayscale;
    
+   writeImageHeader(&image); 
+   grayscale.size = image.header->bfSize - image.header->bfOffBits; // Immer nach write ImageHeader weil sonst leer   
+   printHeaderInfo(&image);
+   t_shm_create(&grayscale);
+   t_shm_open(&grayscale);
+
+   writeFileToSHM(&grayscale, &image);
+   
+   fclose(fptr);
    return 0;
    
 }

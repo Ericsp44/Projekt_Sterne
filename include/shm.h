@@ -10,14 +10,14 @@
 
 typedef struct {
     const char* filename;
-    int size;
+    size_t size;
     int fd;
     char* data;
 } mshm;
 
-void create_shm(mshm* shm_struct);
-void open_shm(mshm* shm_struct);
-void close_shm(mshm* shm_struct);
+void t_shm_create(mshm* shm_struct);
+void t_shm_open(mshm* shm_struct);
+void t_shm_close(mshm* shm_struct);
 
 
 #endif
