@@ -2,15 +2,15 @@
 
 
 // GrayScale
-void grayscale(const mshm *rgb_shm, mshm *gray_shm){
-    const Pixel * restrict rgb = (const Pixel *)rgb_shm->data;
+void grayscale(mshm *rgb_shm, mshm *gray_shm){
+    const uint8_t* rgb = (const uint8_t *)rgb_shm->data;
     uint8_t * restrict gray = (uint8_t *)gray_shm->data;
 
     int pixel_ges = gray_shm->size;
 
 
     for(int x = 0; x < pixel_ges; x++){
-        gray[x] = (uint8_t)((rgb->r[x] * 77 + rgb->g[x] * 150 + rgb->b[x] * 29) >> 8); // Bitshiften um keine Floats zu benutzen.
+        gray[x] = (uint8_t)((rgb[x+2] * 77 + rgb[x+1] * 150 + rgb[x] * 29) >> 8); // Bitshiften um keine Floats zu benutzen.
     }
 }
 // Werte von https://brandonrohrer.com/convert_rgb_to_grayscale.html
@@ -60,7 +60,7 @@ void blur_ver(const uint8_t *tmp_shm, uint8_t *blur_shm, int width, int height, 
 
 // SUB/DODGE
 
-void sub(const * mshm gray_shm, const * mshm blur_shm, mshm *sub_shm){
+void sub(const mshm* gray_shm, const mshm* blur_shm, mshm* sub_shm){
     const uint8_t * restrict gray = (const uint8_t *)gray_shm->data;
     const uint8_t * restrict blur = (const uint8_t *)blur_shm->data;
     uint8_t * restrict sub     = (uint8_t *)sub_shm->data;

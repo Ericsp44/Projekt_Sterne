@@ -8,7 +8,7 @@
 #include <sys/mman.h>
 
 
-typedef struct {
+ typedef struct {
     const char* filename;
     size_t size;
     int fd;
