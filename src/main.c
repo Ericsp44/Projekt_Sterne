@@ -12,6 +12,8 @@
 const char* filename = "data/heic1509a.bmp";
 const char* shm_grayscale = "build/shm_grayscale";
 
+const char* grayscale_bmp = "build/grayscale.bmp";
+
 const char* mq_name = "/mq";
 
 
@@ -40,6 +42,18 @@ int main()
    t_shm_open(&grayscale);
 
    writeFileToSHM(&grayscale, &image);
+
+   printf("%d / %d = %d\n", (image.header->bfSize - image.header->bfOffBits), 24, ((image.header->bfSize - image.header->bfOffBits) / 24));
+
+   int loops = ((image.header->bfSize - image.header->bfOffBits) / 24);
+   for(int i = 0; i < loops; i++)
+   {
+      
+   }
+   //grayscale();
+
+
+   writeSHMToFile(&image, &grayscale, grayscale_bmp);
    
    fclose(fptr);
    return 0;

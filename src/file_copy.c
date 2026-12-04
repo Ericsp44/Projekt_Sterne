@@ -7,6 +7,24 @@ void writeFileToSHM(mshm* shared_memory, t_image* image)
     size_t n = fread(shared_memory->data, 1, colorSize, image->fptr);
 }
 
+
+void writeSHMToFile(t_image* image, mshm* shared_memory, const char* filename)
+{
+    FILE* fptr = fopen(filename, "wb");
+    if (fwrite(image->header, 1, sizeof(*image->header), fptr) != shared_memory->size) {
+        perror("fwrite");
+    }
+    if (fwrite(image->info_header, 1, sizeof(*image->info_header), fptr) != shared_memory->size) {
+        perror("fwrite");
+    }
+    if (fwrite(shared_memory->data, 1, shared_memory->size, fptr) != shared_memory->size) {
+        perror("fwrite");
+    }
+    
+    fclose(fptr);
+}
+
+
 void writeImageHeader(t_image* image)
 {
     long offset = 0;
@@ -17,9 +35,8 @@ void writeImageHeader(t_image* image)
 
     fseek(image->fptr, offset, SEEK_SET);
     fread(image->info_header, sizeof(*image->info_header), 1, image->fptr);
-
-
 }
+
 
 void printHeaderInfo(t_image* image)
 {

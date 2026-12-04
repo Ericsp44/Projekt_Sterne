@@ -2,6 +2,8 @@
 #define FILTER_H
 
 #include <stdint.h>
+#include "shm.h"
+#include "filter.h"
 
 #pragma pack(push, 1)
 typedef struct {

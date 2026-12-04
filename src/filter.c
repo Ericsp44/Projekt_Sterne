@@ -1,16 +1,16 @@
-#include <stdio.h>
-#include "../include/filter.h"
+#include "filter.h"
+
 
 // GrayScale
-void grayscale(const mshm *rgb_shm. mshm *gray_shm){
+void grayscale(const mshm *rgb_shm, mshm *gray_shm){
     const Pixel * restrict rgb = (const Pixel *)rgb_shm->data;
-    uint8_t * restrict gray = (uint8_t *)gray_shm->data:
+    uint8_t * restrict gray = (uint8_t *)gray_shm->data;
 
     int pixel_ges = gray_shm->size;
 
 
     for(int x = 0; x < pixel_ges; x++){
-        gray[x] = (uint8_t)((rgb.r[x] * 77 + rgb.g[x] * 150 + rgb.b[x] * 29) >> 8); // Bitshiften um keine Floats zu benutzen.
+        gray[x] = (uint8_t)((rgb->r[x] * 77 + rgb->g[x] * 150 + rgb->b[x] * 29) >> 8); // Bitshiften um keine Floats zu benutzen.
     }
 }
 // Werte von https://brandonrohrer.com/convert_rgb_to_grayscale.html
