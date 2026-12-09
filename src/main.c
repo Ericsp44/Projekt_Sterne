@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <sys/mman.h>
 #include <fcntl.h>
+#include <time.h>
+
 
 #include "shm.h"
 #include "proc.h"
@@ -45,6 +47,9 @@ static void gray_to_bmp_layout(const mshm *gray, mshm *out, int width, int heigh
 
 int main()
 {
+    clock_t start, end;
+    start = clock();
+
     FILE *fptr = fopen(filename, "rb");
     if (fptr == NULL)
     {
@@ -95,16 +100,20 @@ int main()
 
     writeFileToSHM(&bmp, &image);
 
-    // Pipeline: alles bleibt im Shared Memory
     grayscale(&bmp, &gray, width, 0, height);
     blur_hor(&gray, &tmp, width, 0, height, radius);
     blur_ver(&tmp, &blur, width, height, 0, height, radius);
     sub(&gray, &blur, &sub_img);
 
-    // Nur fürs Endergebnis: bmp-Puffer (RGB wird nicht mehr gebraucht) als Ausgabepuffer nutzen
-    gray_to_bmp_layout(&sub_img, &bmp, width, height, 10); // gain 10 = heller, 1 = unverändert
+    gray_to_bmp_layout(&sub_img, &bmp, width, height, 10);
     writeSHMToFile(&image, &bmp, out_bmp);
 
     fclose(fptr);
+
+
+    end = clock();
+    double runtime = (double)(end - start) / CLOCKS_PER_SEC;
+    printf("Laufzeit: %.6f Sekunden\n", runtime);
+
     return 0;
 }
