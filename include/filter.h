@@ -2,15 +2,7 @@
 #define FILTER_H
 
 #include <stdint.h>
-#include "shm.h"
-
-#pragma pack(push, 1)
-typedef struct {
-    uint8_t b;
-    uint8_t g;
-    uint8_t r;
-} Pixel;
-#pragma pack(pop)
+#include "shm.h"              
 
 void grayscale(const mshm *rgb_shm, const mshm *gray_shm, int width, int start_row, int num_rows);
 
