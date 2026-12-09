@@ -7,20 +7,20 @@ void writeFileToSHM(mshm* shared_memory, t_image* image)
     size_t n = fread(shared_memory->data, 1, colorSize, image->fptr);
 }
 
-
 void writeSHMToFile(t_image* image, mshm* shared_memory, const char* filename)
 {
     FILE* fptr = fopen(filename, "wb");
-    if (fwrite(image->header, 1, sizeof(*image->header), fptr) != shared_memory->size) {
-        perror("fwrite");
+    if (fptr == NULL) {
+        perror("fopen");
+        return;
     }
-    if (fwrite(image->info_header, 1, sizeof(*image->info_header), fptr) != shared_memory->size) {
-        perror("fwrite");
-    }
-    if (fwrite(shared_memory->data, 1, shared_memory->size, fptr) != shared_memory->size) {
-        perror("fwrite");
-    }
-    
+    if (fwrite(image->header, 1, sizeof(*image->header), fptr) != sizeof(*image->header))
+        perror("fwrite header");
+    if (fwrite(image->info_header, 1, sizeof(*image->info_header), fptr) != sizeof(*image->info_header))
+        perror("fwrite info_header");
+    if (fwrite(shared_memory->data, 1, shared_memory->size, fptr) != shared_memory->size)
+        perror("fwrite data");
+
     fclose(fptr);
 }
 

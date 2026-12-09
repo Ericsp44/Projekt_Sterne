@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <sys/mman.h>
 #include <fcntl.h>
 
@@ -17,9 +18,30 @@ const char *shm_tmp = "build/shm_tmp";
 const char *shm_blur = "build/shm_blur";
 const char *shm_sub = "build/shm_sub";
 
-const char *grayscale_bmp = "build/grayscale.bmp";
+const char *out_bmp = "build/sub.bmp";
 
 const char *mq_name = "/mq";
+
+// Graustufen (1 Byte/Pixel) -> 24-Bit-BMP-Layout (R=G=B, Zeilen auf 4 Byte gepaddet)
+static void gray_to_bmp_layout(const mshm *gray, mshm *out, int width, int height, int gain)
+{
+    const uint8_t *g = (const uint8_t *)gray->data;
+    uint8_t *o = (uint8_t *)out->data;
+    int stride = (width * 3 + 3) & ~3;
+
+    for (int y = 0; y < height; y++)
+    {
+        const uint8_t *src = g + (size_t)y * width;
+        uint8_t *dst = o + (size_t)y * stride;
+        for (int x = 0; x < width; x++)
+        {
+            int v = src[x] * gain;
+            if (v > 255)
+                v = 255;
+            dst[3 * x] = dst[3 * x + 1] = dst[3 * x + 2] = (uint8_t)v;
+        }
+    }
+}
 
 int main()
 {
@@ -39,40 +61,49 @@ int main()
 
     mshm bmp;
     bmp.filename = shm_bmp;
-
-    mshm grayscale;
-    grayscale.filename = shm_grayscale;
-
+    mshm gray;
+    gray.filename = shm_grayscale;
     mshm tmp;
     tmp.filename = shm_tmp;
-
     mshm blur;
     blur.filename = shm_blur;
-
-    mshm sub;
-    sub.filename = shm_sub;
+    mshm sub_img;
+    sub_img.filename = shm_sub;
 
     writeImageHeader(&image);
-    grayscale.size = image.header->bfSize - image.header->bfOffBits; // Immer nach write ImageHeader weil sonst leer
-    bmp.size = grayscale.size;
     printHeaderInfo(&image);
 
-    t_shm_create(&grayscale);
-    t_shm_open(&grayscale);
-    t_shm_create(&bmp);
-    t_shm_open(&bmp);
-    t_shm_create(&tmp);
-    t_shm_open(&tmp);
-    t_shm_create(&blur);
-    t_shm_open(&blur);
-    t_shm_create(&sub);
-    t_shm_open(&sub);
+    if (info_head.biBitCount != 24 || info_head.biCompression != 0)
+    {
+        fprintf(stderr, "Nur unkomprimierte 24-Bit-BMPs werden unterstuetzt\n");
+        fclose(fptr);
+        return 1;
+    }
 
-    writeFileToSHM(&grayscale, &image);
+    size_t size = image.header->bfSize - image.header->bfOffBits;
+    bmp.size = gray.size = tmp.size = blur.size = sub_img.size = size;
 
-    printf("%d / %d = %d\n", (image.header->bfSize - image.header->bfOffBits), 24, ((image.header->bfSize - image.header->bfOffBits) / 24));
+    t_shm_create(&bmp);     t_shm_open(&bmp);
+    t_shm_create(&gray);    t_shm_open(&gray);
+    t_shm_create(&tmp);     t_shm_open(&tmp);
+    t_shm_create(&blur);    t_shm_open(&blur);
+    t_shm_create(&sub_img); t_shm_open(&sub_img);
 
-    writeSHMToFile(&image, &grayscale, grayscale_bmp);
+    int width = image.info_header->biWidth;
+    int height = abs(image.info_header->biHeight);
+    int radius = 5;
+
+    writeFileToSHM(&bmp, &image);
+
+    // Pipeline: alles bleibt im Shared Memory
+    grayscale(&bmp, &gray, width, 0, height);
+    blur_hor(&gray, &tmp, width, 0, height, radius);
+    blur_ver(&tmp, &blur, width, height, 0, height, radius);
+    sub(&gray, &blur, &sub_img);
+
+    // Nur fürs Endergebnis: bmp-Puffer (RGB wird nicht mehr gebraucht) als Ausgabepuffer nutzen
+    gray_to_bmp_layout(&sub_img, &bmp, width, height, 10); // gain 10 = heller, 1 = unverändert
+    writeSHMToFile(&image, &bmp, out_bmp);
 
     fclose(fptr);
     return 0;
