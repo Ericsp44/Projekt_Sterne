@@ -5,24 +5,25 @@
 #include <fcntl.h>
 #include <time.h>
 
-
 #include "shm.h"
 #include "proc.h"
 #include "filter.h"
 #include "file_copy.h"
 #include "mq.h"
+#include "job.h"
 
 const char *filename = "data/heic1509a.bmp";
 
-const char *shm_bmp = "build/shm_bmp";
+const char *shm_bmp       = "build/shm_bmp";
 const char *shm_grayscale = "build/shm_grayscale";
-const char *shm_tmp = "build/shm_tmp";
-const char *shm_blur = "build/shm_blur";
-const char *shm_sub = "build/shm_sub";
+const char *shm_tmp       = "build/shm_tmp";
+const char *shm_blur      = "build/shm_blur";
+const char *shm_sub       = "build/shm_sub";
 
 const char *out_bmp = "build/sub.bmp";
 
-const char *mq_name = "/mq";
+const char *mq_jobs_name = "/mq_jobs";
+const char *mq_done_name = "/mq_done";
 
 // Graustufen (1 Byte/Pixel) -> 24-Bit-BMP-Layout (R=G=B, Zeilen auf 4 Byte gepaddet)
 static void gray_to_bmp_layout(const mshm *gray, mshm *out, int width, int height, int gain)
@@ -38,17 +39,22 @@ static void gray_to_bmp_layout(const mshm *gray, mshm *out, int width, int heigh
         for (int x = 0; x < width; x++)
         {
             int v = src[x] * gain;
-            if (v > 255)
-                v = 255;
+            if (v > 255) v = 255;
             dst[3 * x] = dst[3 * x + 1] = dst[3 * x + 2] = (uint8_t)v;
         }
     }
 }
 
+static double now_sec(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec + ts.tv_nsec / 1e9;
+}
+
 int main()
 {
-    clock_t start, end;
-    start = clock();
+    double t0 = now_sec();
 
     FILE *fptr = fopen(filename, "rb");
     if (fptr == NULL)
@@ -64,56 +70,76 @@ int main()
     image.info_header = &info_head;
     image.fptr = fptr;
 
-    mshm bmp;
-    bmp.filename = shm_bmp;
-    mshm gray;
-    gray.filename = shm_grayscale;
-    mshm tmp;
-    tmp.filename = shm_tmp;
-    mshm blur;
-    blur.filename = shm_blur;
-    mshm sub_img;
-    sub_img.filename = shm_sub;
+    mshm shm[SHM_COUNT];
+    shm[SHM_BMP].filename  = shm_bmp;
+    shm[SHM_GRAY].filename = shm_grayscale;
+    shm[SHM_TMP].filename  = shm_tmp;
+    shm[SHM_BLUR].filename = shm_blur;
+    shm[SHM_SUB].filename  = shm_sub;
 
     writeImageHeader(&image);
     printHeaderInfo(&image);
 
-    if (info_head.biBitCount != 24 || info_head.biCompression != 0)
+
+    size_t size = image.header->bfSize - image.header->bfOffBits;
+    for (int i = 0; i < SHM_COUNT; i++)
     {
-        fprintf(stderr, "Nur unkomprimierte 24-Bit-BMPs werden unterstuetzt\n");
-        fclose(fptr);
+        shm[i].size = size;
+        t_shm_create(&shm[i]);
+        t_shm_open(&shm[i]);
+    }
+
+    int width  = image.info_header->biWidth;
+    int height = abs(image.info_header->biHeight);
+    int radius = 2;
+
+    writeFileToSHM(&shm[SHM_BMP], &image);
+
+    mq jobs = { .name = mq_jobs_name };
+    mq done = { .name = mq_done_name };
+    if (open_mq(&jobs) < 0 || open_mq(&done) < 0)
+        return 1;
+
+    long n = spawn_workers(get_available_cores(), &jobs, &done, shm);   // erst NACH t_shm_open und open_mq
+    if (n == 0)
+    {
+        fprintf(stderr, "Kein Worker gestartet\n");
         return 1;
     }
 
-    size_t size = image.header->bfSize - image.header->bfOffBits;
-    bmp.size = gray.size = tmp.size = blur.size = sub_img.size = size;
+    job_t base = { .width = width, .height = height, .radius = radius };
+    job_t j;
+    int ok = 1;
 
-    t_shm_create(&bmp);     t_shm_open(&bmp);
-    t_shm_create(&gray);    t_shm_open(&gray);
-    t_shm_create(&tmp);     t_shm_open(&tmp);
-    t_shm_create(&blur);    t_shm_open(&blur);
-    t_shm_create(&sub_img); t_shm_open(&sub_img);
+    j = base; j.type = JOB_GRAYSCALE; j.in = SHM_BMP;  j.out = SHM_GRAY;
+    ok = ok && run_phase(&jobs, &done, j, height) == 0;
+    printf("Grayscale: %s\n", ok ? "fertig" : "FEHLER"); fflush(stdout);
 
-    int width = image.info_header->biWidth;
-    int height = abs(image.info_header->biHeight);
-    int radius = 5;
+    j = base; j.type = JOB_BLUR_HOR;  j.in = SHM_GRAY; j.out = SHM_TMP;
+    ok = ok && run_phase(&jobs, &done, j, height) == 0;
+    printf("Blur horizontal: %s\n", ok ? "fertig" : "FEHLER"); fflush(stdout);
 
-    writeFileToSHM(&bmp, &image);
+    j = base; j.type = JOB_BLUR_VER;  j.in = SHM_TMP;  j.out = SHM_BLUR;
+    ok = ok && run_phase(&jobs, &done, j, height) == 0;
+    printf("Blur vertikal: %s\n", ok ? "fertig" : "FEHLER"); fflush(stdout);
 
-    grayscale(&bmp, &gray, width, 0, height);
-    blur_hor(&gray, &tmp, width, 0, height, radius);
-    blur_ver(&tmp, &blur, width, height, 0, height, radius);
-    sub(&gray, &blur, &sub_img);
+    j = base; j.type = JOB_SUB;       j.in = SHM_GRAY; j.in2 = SHM_BLUR; j.out = SHM_SUB;
+    ok = ok && run_phase(&jobs, &done, j, height) == 0;
+    printf("Sub: %s\n", ok ? "fertig" : "FEHLER"); fflush(stdout);
 
-    gray_to_bmp_layout(&sub_img, &bmp, width, height, 10);
-    writeSHMToFile(&image, &bmp, out_bmp);
+    shutdown_workers(n, &jobs);
+    printf("Worker beendet\n"); fflush(stdout);
 
+    if (ok)
+    {
+        gray_to_bmp_layout(&shm[SHM_SUB], &shm[SHM_BMP], width, height, 10);
+        writeSHMToFile(&image, &shm[SHM_BMP], out_bmp);
+    }
+
+    close_mq(&jobs); close_mq(&done);
+    unlink_mq(&jobs); unlink_mq(&done);
     fclose(fptr);
 
-
-    end = clock();
-    double runtime = (double)(end - start) / CLOCKS_PER_SEC;
-    printf("Laufzeit: %.6f Sekunden\n", runtime);
-
-    return 0;
+    printf("Laufzeit: %.6f Sekunden\n", now_sec() - t0);
+    return ok ? 0 : 1;
 }

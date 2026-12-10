@@ -4,7 +4,7 @@ void writeFileToSHM(mshm* shared_memory, t_image* image)
 {
     size_t colorSize = image->header->bfSize - image->header->bfOffBits;
     fseek(image->fptr, image->header->bfOffBits, SEEK_SET);
-    size_t n = fread(shared_memory->data, 1, colorSize, image->fptr);
+    fread(shared_memory->data, 1, colorSize, image->fptr);
 }
 
 void writeSHMToFile(t_image* image, mshm* shared_memory, const char* filename)

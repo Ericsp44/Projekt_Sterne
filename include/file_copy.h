@@ -33,6 +33,7 @@ typedef struct {
     void* data;
 } t_image;
 
+
 void writeFileToSHM(mshm* shared_memory, t_image* image);
 void writeSHMToFile(t_image* image, mshm* shared_memory, const char* filename);
 

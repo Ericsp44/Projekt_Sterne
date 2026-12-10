@@ -75,17 +75,20 @@ void blur_ver(const mshm *tmp_shm, mshm *blur_shm, int width, int height, int st
 
 // SUB/DODGE
 
-void sub(const mshm* gray_shm, const mshm* blur_shm, mshm* sub_shm){
+void sub(const mshm *gray_shm, const mshm *blur_shm, mshm *out_shm,
+         int width, int start_row, int num_rows)
+{
     const uint8_t * restrict gray = (const uint8_t *)gray_shm->data;
     const uint8_t * restrict blur = (const uint8_t *)blur_shm->data;
-    uint8_t * restrict sub     = (uint8_t *)sub_shm->data;
+    uint8_t * restrict out        = (uint8_t *)out_shm->data;
 
+    size_t start = (size_t)start_row * width;
+    size_t end   = start + (size_t)num_rows * width;
 
-    int pixel_ges = sub_shm->size;
-
-    for(int x = 0; x < pixel_ges; x++){
-        int diff = (int)gray[x]- (int)blur[x];
-        sub[x] = (uint8_t)(diff & ~(diff >> 31)); // Zum schneller machen statt If-Abfrage
-    }                                               // wenn blur größer wird diff negativ also 0
-}                                                       // Oberstes Bit also 32 ist 1 bei 0
+    for (size_t i = start; i < end; i++)
+    {
+        int diff = (int)gray[i] - (int)blur[i];
+        out[i] = (uint8_t)(diff & ~(diff >> 31));
+    }
+}                                                
     
