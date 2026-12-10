@@ -1,39 +1,46 @@
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
 #include "mq.h"
 
-void open_mq(mq* mq_struct, int sender)
+int open_mq(mq *q)
 {
-    if(sender)
+    struct mq_attr attr = {
+        .mq_maxmsg  = MQ_MAXMSG,
+        .mq_msgsize = sizeof(mq_message)
+    };
+    mq_unlink(q->name);   // Reste eines abgebrochenen Laufs entfernen
+    q->message_queue = mq_open(q->name, O_CREAT | O_RDWR, 0600, &attr);
+    if (q->message_queue == (mqd_t)-1)
     {
-        mq_struct->message_queue = mq_open(mq_struct->name, O_WRONLY | O_CREAT, 0644, &attr);
-    } else {
-        mq_struct->message_queue = mq_open(mq_struct->name, O_RDONLY);
+        perror("mq_open");
+        return -1;
     }
+    return 0;
 }
 
-void close_mq(mq* message_queue)
+void close_mq(mq *q)  { mq_close(q->message_queue); }
+void unlink_mq(mq *q) { mq_unlink(q->name); }
+
+int send_msg(mq *q, const mq_message *msg)
 {
-    mq_close(message_queue->message_queue);
+    while (mq_send(q->message_queue, (const char *)msg, sizeof(*msg),
+                   (unsigned)msg->type) == -1)   // Typ = Priorität
+    {
+        if (errno == EINTR) continue;
+        perror("mq_send");
+        return -1;
+    }
+    return 0;
 }
 
-void send_msg(mq* message_queue, mq_message* message)
+int get_msg(mq *q, mq_message *msg)
 {
-    open_mq(message_queue, 1);
-
-    if(message->msg_prio > MAX_MESSAEG_PRIO){message->msg_prio = MAX_MESSAEG_PRIO;}
-
-    if (mq_send(message_queue->message_queue, message->msg, message->msg_len, message->msg_prio) == -1) {
-            perror("mq_send");
-        }
-
-    close_mq(message_queue);
-}
-
-mq_message* get_msg(mq* message_queue, mq_message* message)
-{
-    open_mq(message_queue, 0);
-
-    mq_receive(message_queue->message_queue, message->msg, message->msg_len, &message->msg_prio);
-    
-    close_mq(message_queue);
-    return message;
+    while (mq_receive(q->message_queue, (char *)msg, sizeof(*msg), NULL) == -1)
+    {
+        if (errno == EINTR) continue;
+        perror("mq_receive");
+        return -1;
+    }
+    return 0;
 }

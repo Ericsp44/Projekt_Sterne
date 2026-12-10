@@ -113,4 +113,3 @@ git push
  
 git branch -d mein-feature       # aufräumen
 ```
- 

@@ -1,24 +1,7 @@
 #include "shm.h"
 
-long get_file_size(const char* filename)
-{
-    long fs;
 
-    FILE* fptr;
-    fptr = fopen(filename, "r");
-    if (fptr == NULL) {
-        perror("File could not open for file size");
-        return 1;
-    }
-    else{
-        fseek(fptr, 0L, SEEK_END);
-        fs = ftell(fptr);
-        fclose(fptr);
-        return fs;
-    }
-}
-
-void create_shm(mshm* shm_struct)
+void t_shm_create(mshm* shm_struct)
 {
     shm_struct->fd = open(shm_struct->filename, O_CREAT | O_RDWR, 0600);
 
@@ -32,10 +15,10 @@ void create_shm(mshm* shm_struct)
     }
 }
 
-void open_shm(mshm* shm_struct)
+void t_shm_open(mshm* shm_struct)
 {
     char* data;
-    data = mmap((void*)0, shm_struct->size, PROT_READ | PROT_WRITE, MAP_SHARED, shm_struct->fd, 0);
+    data = mmap(NULL, shm_struct->size, PROT_READ | PROT_WRITE, MAP_SHARED, shm_struct->fd, 0);
     if (data == MAP_FAILED) {
         perror("mmap");
         exit(1);
@@ -45,7 +28,7 @@ void open_shm(mshm* shm_struct)
     
 }
 
-void close_shm(mshm* shm_struct)
+void t_shm_close(mshm* shm_struct)
 {
     munmap(shm_struct->data, shm_struct->size);
 }
