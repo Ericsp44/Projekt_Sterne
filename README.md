@@ -1,3 +1,8 @@
+# Usage
+
+1. You have to manually add the picture into the data folder.
+2. Then type `make run` into your terminal.
+
 # Git: Branches, Merge, Switch/Checkout
  
 ## Was ist ein Branch?
