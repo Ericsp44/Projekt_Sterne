@@ -79,6 +79,7 @@ t_image readFileToMemory(const char * filename){
   mm.size = ftell(fp);
   rewind(fp);
   mm.ptr = malloc(mm.size);
+
   mm.fileheader = (t_bmp_fileheader *) mm.ptr;
   mm.infoheader = (t_bmp_infoheader *) (mm.ptr + 14);
   mm.data = mm.ptr + mm.fileheader->bfOffBits;

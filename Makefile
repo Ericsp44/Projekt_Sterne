@@ -1,12 +1,14 @@
 CC     = gcc
 OUTDIR = build
-TARGET = $(OUTDIR)/display
-SRC    = src/main.c
+TARGET = $(OUTDIR)/out
+SRC    = $(wildcard src/*.c)
+HDR    = $(wildcard include/*.h)
+CFLAGS = -Wall -Wextra -Iinclude
 
 all: $(TARGET)
 
-$(TARGET): $(SRC) | $(OUTDIR)
-	$(CC) $(SRC) -o $(TARGET)
+$(TARGET): $(SRC) $(HDR) | $(OUTDIR)
+	$(CC) $(CFLAGS) $(SRC) -o $(TARGET)
 
 $(OUTDIR):
 	mkdir -p $(OUTDIR)
